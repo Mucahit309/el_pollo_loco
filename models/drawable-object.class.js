@@ -1,3 +1,6 @@
+/** Set to true to show hitboxes for debugging collision detection. */
+const SHOW_HITBOXES = false;
+
 /**
  * Represents a basic drawable object on the canvas.
  */
@@ -31,8 +34,14 @@ class DrawableObject {
       this instanceof Chicken ||
       this instanceof Endboss
     ) {
-      ctx.beginPath();
-      ctx.stroke();
+      if (!SHOW_HITBOXES) return;
+      ctx.strokeStyle = "red";
+      ctx.strokeRect(
+        this.x + this.offset.left,
+        this.y + this.offset.top,
+        this.width - this.offset.left - this.offset.right,
+        this.height - this.offset.top - this.offset.bottom,
+      );
     }
   }
 

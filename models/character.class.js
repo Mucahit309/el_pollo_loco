@@ -5,8 +5,8 @@
 class Character extends MovableObject {
   offset = {
     top: 120,
-    left: 40,
-    right: 40,
+    left: 30,
+    right: 30,
     bottom: 15
   };
 
@@ -14,6 +14,7 @@ class Character extends MovableObject {
   width = 150;
   y = 135;
   speed = 5;
+  lastY = 135;
   collectedBottles = 0;
   lastMoveTime = 0;
   acceleration = 4;
@@ -137,12 +138,26 @@ class Character extends MovableObject {
     }
     this.checkHorizontalMove();
     this.checkJump();
+    this.stopAtEndboss();
     if (this.y > 135) {
       this.y = 135;
     }
     if (this.world) {
       this.world.camera_x = -this.x + 100;
     }
+  }
+
+  /**
+   * Stops the character from moving past the endboss.
+   * @returns {void}
+   */
+  stopAtEndboss() {
+    if (!this.world) return;
+    const boss = this.world.level.enemies.find((e) => e instanceof Endboss);
+    if (!boss || boss.isDead()) return;
+    const right = this.x + this.width - this.offset.right;
+    const overlap = right - (boss.x + boss.offset.left) - 10;
+    if (overlap > 0) this.x -= overlap;
   }
 
   /**
@@ -297,6 +312,7 @@ class Character extends MovableObject {
    */
   applyGravity() {
     setInterval(() => {
+      this.lastY = this.y;
       if (this.isAboveGround() || this.speedY > 0) {
         this.y -= this.speedY;
         this.speedY -= this.acceleration;

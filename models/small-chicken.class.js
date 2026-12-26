@@ -4,10 +4,10 @@
  */
 class SmallChicken extends MovableObject {
   offset = {
-    top: -5,
-    left: -5,
-    right: -5,
-    bottom: -5
+    top: 3,
+    left: 5,
+    right: 5,
+    bottom: 4
   };
 
   height = 40;

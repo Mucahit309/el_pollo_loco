@@ -5,8 +5,8 @@
 class Chicken extends MovableObject {
   offset = {
     top: 5,
-    left: 10,
-    right: 10,
+    left: 3,
+    right: 3,
     bottom: 5
   };
 

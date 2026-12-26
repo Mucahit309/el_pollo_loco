@@ -3,6 +3,7 @@
  * @extends MovableObject
  */
 class Endboss extends MovableObject {
+    offset = { top: 65, left: 20, right: 10, bottom: 20 };
     y = 100;
     height = 350;
     width = 250;
@@ -74,7 +75,7 @@ class Endboss extends MovableObject {
      */
     handleMovement() {
         this.checkFirstContact();
-        if (this.hadFirstContact && !this.isDead()) {
+        if (this.hadFirstContact && !this.isDead() && this.x > 100) {
             this.moveLeft();
             this.otherDirection = false;
         }

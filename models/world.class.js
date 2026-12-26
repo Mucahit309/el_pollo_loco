@@ -43,10 +43,13 @@ class World {
   run() {
     setInterval(() => {
       this.checkCollisions();
-      this.checkThrowObjects();
-      this.checkGameOver();
       this.checkCoinCollisions();
       this.checkBottleCollisions();
+    }, 1000 / 60);
+
+    setInterval(() => {
+      this.checkThrowObjects();
+      this.checkGameOver();
     }, 200);
   }
 
@@ -69,17 +72,14 @@ class World {
   }
 
   /**
-   * Attempts to stomp an enemy if the character is falling with momentum and colliding appropriately.
+   * Attempts to stomp an enemy that Pepe hits from above while falling.
    * @param {MovableObject} enemy - The enemy object to check.
    * @returns {boolean} True if the enemy was successfully stomped, false otherwise.
    */
   tryStompEnemy(enemy) {
-    let isFallingWithMomentum = this.character.isAboveGround() && this.character.speedY < -1;
-    if (isFallingWithMomentum && this.isStompingEnemy(enemy)) {
-      this.stompEnemy(enemy);
-      return true;
-    }
-    return false;
+    if (!this.isStompingEnemy(enemy)) return false;
+    this.stompEnemy(enemy);
+    return true;
   }
 
   /**
@@ -94,55 +94,17 @@ class World {
   }
 
   /**
-   * Checks if the character's landing position qualifies as stomping an enemy from above.
+   * Stomp: Checks if Pepe is falling and colliding with an enemy from above, allowing for a stomp action.
    * @param {MovableObject} enemy - The enemy object to check against.
    * @returns {boolean} True if the stomp conditions are met, false otherwise.
    */
   isStompingEnemy(enemy) {
     if (enemy instanceof Endboss) return false;
-
-    let characterBottom = this.character.y + this.character.height - this.character.offset.bottom;
-    let enemyTop = enemy.y + enemy.offset.top;
-
-    let isSmall = enemy instanceof SmallChicken;
-    let frontPadding = isSmall ? 35 : 45;
-    let backPadding = 15;
-
-    let topLimit = isSmall ? (enemyTop - 10) : (enemyTop - 5);
-    let bottomLimit = isSmall ? 35 : 30;
-
-    let isTouchingTopOrFront = characterBottom >= topLimit && characterBottom <= (enemyTop + bottomLimit);
-    let isOverlappingX = this.isStompingOverlappingX(enemy, frontPadding, backPadding);
-
-    return isTouchingTopOrFront && isOverlappingX;
-  }
-
-  /**
-   * Checks horizontal overlap ranges between the character and enemy during a stomp attempt.
-   * @param {MovableObject} enemy - The enemy object.
-   * @param {number} frontPadding - Horizontal padding for the front.
-   * @param {number} backPadding - Horizontal padding for the back.
-   * @returns {boolean} True if overlapping horizontally within limits, false otherwise.
-   */
-  isStompingOverlappingX(enemy, frontPadding, backPadding) {
-    let characterObject = this.character;
-    return (
-      characterObject.x + characterObject.width - characterObject.offset.right + frontPadding > enemy.x + enemy.offset.left &&
-      characterObject.x + characterObject.offset.left - backPadding < enemy.x + enemy.width - enemy.offset.right
-    );
-  }
-
-  /**
-   * Checks standard bounding box collisions between the character and an enemy.
-   * @param {MovableObject} enemy - The enemy object.
-   * @returns {boolean} True if colliding, false otherwise.
-   */
-  isCharacterCollidingWithEnemy(enemy) {
-    let character = this.character;
-    return (character.x + character.width - character.offset.right) > (enemy.x + enemy.offset.left) &&
-           (character.y + character.height - character.offset.bottom) > (enemy.y + enemy.offset.top) &&
-           (character.x + character.offset.left) < (enemy.x + enemy.width - enemy.offset.right) &&
-           (character.y + character.offset.top) < (enemy.y + enemy.height - enemy.offset.bottom);
+    const pepe = this.character;
+    const isFalling = pepe.y > pepe.lastY;
+    const lastBottom = pepe.lastY + pepe.height - pepe.offset.bottom;
+    const enemyTop = enemy.y + enemy.offset.top;
+    return isFalling && pepe.isColliding(enemy) && lastBottom <= enemyTop + 15;
   }
 
   /**
@@ -191,11 +153,9 @@ class World {
    */
   checkBottleCollection() {
     if (!this.level.bottles) return;
-    this.level.bottles.forEach((bottle, index) => {
-      if (this.character.isColliding(bottle)) {
-        this.collectBottle(bottle, index);
-      }
-    });
+    if (this.character.collectedBottles >= 100) return;
+    const index = this.level.bottles.findIndex((b) => this.character.isColliding(b));
+    if (index > -1) this.collectBottle(this.level.bottles[index], index);
   }
 
   /**
@@ -296,6 +256,7 @@ class World {
   checkCoinCollisions() {
     if (this.level.coins) {
       this.level.coins.forEach((coin, index) => {
+        if (this.character.collectedCoins >= 100) return;
         if (this.character.isColliding(coin)) {
           coin.collect_sound.muted = isMuted;
           let playPromise = coin.collect_sound.play();
